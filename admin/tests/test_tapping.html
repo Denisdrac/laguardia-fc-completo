@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Test Tapping - La Guardia FC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --success: #10b981;
+            --bg-gradient: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --radius: 16px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .test-container {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .header h1 { color: var(--primary); font-size: 28px; margin-bottom: 8px; }
+        .header p { color: var(--text-secondary); font-size: 14px; }
+        
+        .timer { font-size: 64px; font-weight: 800; color: var(--primary); margin: 20px 0; }
+        
+        .tap-area {
+            background: var(--success);
+            border-radius: var(--radius);
+            padding: 60px 40px;
+            margin: 30px 0;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: 0 8px 0 #059669;        }
+        .tap-area:active { transform: translateY(4px); box-shadow: 0 4px 0 #059669; }
+        .tap-area h2 { color: white; font-size: 32px; margin-bottom: 16px; }
+        
+        .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .stat-box { background: #f8fafc; padding: 16px; border-radius: 12px; }
+        .stat-box .value { font-size: 28px; font-weight: 800; color: var(--primary); }
+        .stat-box .label { font-size: 12px; color: var(--text-secondary); }
+        
+        .btn-primary {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .instructions { background: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div id="start-screen">
+            <div class="header">
+                <h1><i class="fas fa-hand-pointer"></i> Test Tapping</h1>
+                <p>Velocidad de Movimiento - 10 segundos</p>
+            </div>
+            <div class="instructions">
+                <h3>Instrucciones:</h3>
+                <ul>
+                    <li>Toca el boton verde tantas veces como puedas.</li>
+                    <li>Tienes 10 segundos.</li>
+                </ul>
+            </div>
+            <button class="btn-primary" onclick="startTest()">Comenzar Test</button>
+        </div>
+        
+        <div id="tap-screen" class="hidden">
+            <div class="timer" id="timer">10.0</div>
+            <div class="tap-area" onclick="handleTap()">
+                <h2>TOCA AQUI</h2>
+            </div>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="value" id="tapCount">0</div>                    <div class="label">Toques</div>
+                </div>
+                <div class="stat-box">
+                    <div class="value" id="tapsPerSec">0</div>
+                    <div class="label">Toques/seg</div>
+                </div>
+                <div class="stat-box">
+                    <div class="value" id="msPerTap">0</div>
+                    <div class="label">ms/toque</div>
+                </div>
+            </div>
+            <button class="btn-primary" id="startBtn" onclick="startTapping()">Iniciar</button>
+        </div>
+        
+        <div id="result-screen" class="hidden">
+            <div class="header"><h1>Test Completado</h1></div>
+            <div style="background: var(--success); color: white; padding: 30px; border-radius: var(--radius); margin: 20px 0;">
+                <div style="font-size: 64px; font-weight: 800;" id="finalCount">0</div>
+                <div>Toques en 10 segundos</div>
+            </div>
+            <p id="status-msg" style="margin-top: 20px; color: var(--success); font-weight: 600;"></p>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const assignmentId = urlParams.get('assignment_id');
+        
+        let tapCount = 0;
+        let timeLeft = 10.0;
+        let timerInterval = null;
+        let isRunning = false;
+        let startTime = null;
+        
+        function startTest() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('tap-screen').classList.remove('hidden');
+        }
+        
+        function startTapping() {
+            if (isRunning) return;
+            tapCount = 0; timeLeft = 10.0; isRunning = true;
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('tapCount').textContent = '0';
+            
+            const start = performance.now();
+            startTime = start;
+            
+            timerInterval = setInterval(function() {
+                const elapsed = (performance.now() - start) / 1000;                timeLeft = Math.max(0, 10.0 - elapsed);
+                document.getElementById('timer').textContent = timeLeft.toFixed(1);
+                
+                if (timeLeft <= 0) endTest();
+            }, 50);
+        }
+        
+        function handleTap() {
+            if (!isRunning) return;
+            tapCount++;
+            document.getElementById('tapCount').textContent = tapCount;
+            
+            const elapsed = (10.0 - timeLeft);
+            if (elapsed > 0) {
+                document.getElementById('tapsPerSec').textContent = (tapCount / elapsed).toFixed(1);
+                document.getElementById('msPerTap').textContent = Math.round(1000 / (tapCount / elapsed));
+            }
+        }
+        
+        function endTest() {
+            isRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('tap-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('finalCount').textContent = tapCount;
+            
+            saveResult(tapCount);
+        }
+        
+        function saveResult(valor) {
+            document.getElementById('status-msg').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            const formData = new FormData();
+            formData.append('assignment_id', assignmentId);
+            formData.append('valor', valor);
+            
+            fetch('save_test_result.php', { method: 'POST', body: formData })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    document.getElementById('status-msg').innerHTML = '<i class="fas fa-check"></i> Guardado. Redirigiendo...';
+                    setTimeout(function() { window.location.href = '../../jugador/evaluaciones.php'; }, 2000);
+                } else {
+                    document.getElementById('status-msg').textContent = 'Error: ' + data.error;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

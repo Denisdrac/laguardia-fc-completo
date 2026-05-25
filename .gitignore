@@ -1,0 +1,25 @@
+# Config
+/config/config.php
+
+# Uploads
+uploads/players/
+uploads/avatars/
+
+# OS
+ehthumbs.db
+Thumbs.db
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+
+# Temp
+tmp/
+*.zip

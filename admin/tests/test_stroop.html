@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Test Stroop - La Guardia FC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --success: #10b981;
+            --bg-gradient: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --radius: 16px;
+            --radius-sm: 12px;
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .test-container {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        
+        .header h1 { color: var(--primary); font-size: 28px; margin-bottom: 8px; }
+        .header p { color: var(--text-secondary); font-size: 14px; }
+        
+        .timer { font-size: 48px; font-weight: 800; color: #f59e0b; margin: 20px 0; }
+        
+        .word-display {
+            font-size: 48px;
+            font-weight: 800;            margin: 40px 0;
+            min-height: 80px;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 30px 0;
+        }
+        
+        .btn {
+            padding: 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+        }
+        
+        .btn:hover { transform: translateY(-2px); }
+        .btn-red { background: #ef4444; }
+        .btn-blue { background: #3b82f6; }
+        .btn-green { background: #10b981; }
+        .btn-yellow { background: #f59e0b; color: #1e293b; }
+        
+        .btn-primary {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .instructions {
+            background: #f8fafc;
+            padding: 20px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 30px;
+            text-align: left;
+        }
+        
+        .result-box {            background: #f0fdf4;
+            border: 2px solid var(--success);
+            border-radius: var(--radius);
+            padding: 30px;
+            margin: 20px 0;
+        }
+        
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <!-- Inicio -->
+        <div id="start-screen">
+            <div class="header">
+                <h1><i class="fas fa-brain"></i> Test Stroop</h1>
+                <p>Evaluacion Cognitiva - Atencion Selectiva</p>
+            </div>
+            <div class="instructions">
+                <h3>Instrucciones:</h3>
+                <ul>
+                    <li>Veras palabras de colores escritas en diferentes colores.</li>
+                    <li><strong>Debes seleccionar el COLOR de la tinta</strong> (No lo que dice la palabra).</li>
+                    <li>Ejemplo: Si ves "ROJO" en azul, selecciona AZUL.</li>
+                </ul>
+            </div>
+            <button class="btn-primary" onclick="startTest()">Comenzar Test</button>
+        </div>
+        
+        <!-- Juego -->
+        <div id="test-screen" class="hidden">
+            <div class="timer" id="timer">30</div>
+            <div class="word-display" id="wordDisplay">...</div>
+            <div class="options">
+                <button class="btn btn-red" onclick="checkAnswer('ROJO')">ROJO</button>
+                <button class="btn btn-blue" onclick="checkAnswer('AZUL')">AZUL</button>
+                <button class="btn btn-green" onclick="checkAnswer('VERDE')">VERDE</button>
+                <button class="btn btn-yellow" onclick="checkAnswer('AMARILLO')">AMARILLO</button>
+            </div>
+        </div>
+        
+        <!-- Resultados -->
+        <div id="result-screen" class="hidden">
+            <div class="result-box">
+                <h2>Test Completado</h2>
+                <p><strong>Precision:</strong> <span id="accuracy">0</span>%</p>
+                <p><strong>Respuestas correctas:</strong> <span id="correct">0</span></p>
+                <p><strong>Total intentos:</strong> <span id="total">0</span></p>
+            </div>
+            <p id="status-msg" style="margin-top: 15px; color: var(--success); font-weight: 600;"></p>        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const assignmentId = urlParams.get('assignment_id');
+        
+        let score = 0;
+        let total = 0;
+        let timeLeft = 30;
+        let currentColor = '';
+        let timerInterval;
+        let isPlaying = false;
+        
+        const colors = ['ROJO', 'AZUL', 'VERDE', 'AMARILLO'];
+        const colorCodes = { 'ROJO': '#ef4444', 'AZUL': '#3b82f6', 'VERDE': '#10b981', 'AMARILLO': '#f59e0b' };
+        
+        function startTest() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('test-screen').classList.remove('hidden');
+            score = 0; total = 0; timeLeft = 30; isPlaying = true;
+            nextWord();
+            
+            timerInterval = setInterval(function() {
+                timeLeft--;
+                document.getElementById('timer').textContent = timeLeft;
+                if (timeLeft <= 0) endTest();
+            }, 1000);
+        }
+        
+        function nextWord() {
+            if (!isPlaying) return;
+            const wordIndex = Math.floor(Math.random() * colors.length);
+            const colorIndex = Math.floor(Math.random() * colors.length);
+            currentColor = colors[colorIndex];
+            const display = document.getElementById('wordDisplay');
+            display.textContent = colors[wordIndex];
+            display.style.color = colorCodes[currentColor];
+        }
+        
+        function checkAnswer(selectedColor) {
+            if (!isPlaying) return;
+            total++;
+            if (selectedColor === currentColor) score++;
+            nextWord();
+        }
+        
+        function endTest() {
+            isPlaying = false;
+            clearInterval(timerInterval);            document.getElementById('test-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const accuracy = total > 0 ? Math.round((score / total) * 100) : 0;
+            document.getElementById('accuracy').textContent = accuracy;
+            document.getElementById('correct').textContent = score;
+            document.getElementById('total').textContent = total;
+            
+            saveResult(accuracy);
+        }
+        
+        function saveResult(valor) {
+            document.getElementById('status-msg').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            
+            const formData = new FormData();
+            formData.append('assignment_id', assignmentId);
+            formData.append('valor', valor);
+            
+            fetch('save_test_result.php', {
+                method: 'POST',
+                body: formData
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    document.getElementById('status-msg').innerHTML = '<i class="fas fa-check"></i> Guardado correctamente. Redirigiendo...';
+                    setTimeout(function() {
+                        window.location.href = '../../jugador/evaluaciones.php';
+                    }, 2000);
+                } else {
+                    document.getElementById('status-msg').textContent = 'Error: ' + data.error;
+                }
+            })
+            .catch(function() {
+                document.getElementById('status-msg').textContent = 'Error de conexion';
+            });
+        }
+    </script>
+</body>
+</html>

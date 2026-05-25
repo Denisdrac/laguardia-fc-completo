@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Test de Reaccion - La Guardia FC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --success: #10b981;
+            --bg-gradient: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --radius: 16px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .test-container {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .header h1 { color: var(--primary); font-size: 28px; margin-bottom: 8px; }
+        .header p { color: var(--text-secondary); font-size: 14px; }
+        
+        .reaction-area {
+            background: #ef4444;
+            border-radius: var(--radius);
+            padding: 60px 40px;
+            margin: 30px 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        .reaction-area.ready { background: var(--success); }
+        .reaction-area h2 { color: white; font-size: 32px; margin-bottom: 16px; }        .reaction-area p { color: rgba(255,255,255,0.9); }
+        
+        .result-item {
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 12px 0;
+            display: flex;
+            justify-content: space-between;
+        }
+        .result-item .value { font-weight: 700; color: var(--primary); font-size: 18px; }
+        
+        .btn-primary {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .instructions { background: #f8fafc; padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <div id="start-screen">
+            <div class="header">
+                <h1><i class="fas fa-bolt"></i> Test de Reaccion</h1>
+                <p>Tiempo de Reaccion Visual</p>
+            </div>
+            <div class="instructions">
+                <h3>Instrucciones:</h3>
+                <ul>
+                    <li>La pantalla estara en ROJO.</li>
+                    <li>Cuando cambie a VERDE, toca lo mas rapido posible.</li>
+                    <li>Se haran 5 intentos.</li>
+                </ul>
+            </div>
+            <button class="btn-primary" onclick="startTest()">Comenzar Test</button>
+        </div>
+        
+        <div id="reaction-screen" class="hidden">
+            <div class="reaction-area" id="reactionArea" onclick="handleTap()">
+                <h2 id="reactionText">Espera...</h2>
+                <p id="reactionSubtext">Toca cuando este verde</p>            </div>
+            <p style="color: var(--text-secondary);">Intento <span id="currentTrial">1</span> de 5</p>
+        </div>
+        
+        <div id="result-screen" class="hidden">
+            <div class="header">
+                <h1>Test Completado</h1>
+            </div>
+            <div class="result-item">
+                <span>Tiempo Promedio:</span>
+                <span class="value" id="avgResult">0 ms</span>
+            </div>
+            <div class="result-item">
+                <span>Mejor Tiempo:</span>
+                <span class="value" id="bestResult">0 ms</span>
+            </div>
+            <p id="status-msg" style="margin-top: 20px; color: var(--success); font-weight: 600;"></p>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const assignmentId = urlParams.get('assignment_id');
+        
+        let trials = [];
+        let currentTrial = 0;
+        let startTime = 0;
+        let timeoutId = null;
+        let isReady = false;
+        let finalAverage = 0;
+        
+        function startTest() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('reaction-screen').classList.remove('hidden');
+            trials = []; currentTrial = 0; nextTrial();
+        }
+        
+        function nextTrial() {
+            if (currentTrial >= 5) { showResults(); return; }
+            currentTrial++;
+            document.getElementById('currentTrial').textContent = currentTrial;
+            
+            const area = document.getElementById('reactionArea');
+            area.className = 'reaction-area';
+            area.style.background = '#ef4444';
+            document.getElementById('reactionText').textContent = 'Espera...';
+            
+            isReady = false;
+            const delay = 2000 + Math.random() * 3000;
+                        timeoutId = setTimeout(function() {
+                isReady = true;
+                area.style.background = '#10b981';
+                document.getElementById('reactionText').textContent = 'TOCA';
+                startTime = performance.now();
+            }, delay);
+        }
+        
+        function handleTap() {
+            if (!isReady) {
+                clearTimeout(timeoutId);
+                document.getElementById('reactionText').textContent = 'Muy pronto';
+                trials.push(null);
+                setTimeout(nextTrial, 1500);
+                return;
+            }
+            const reactionTime = Math.round(performance.now() - startTime);
+            trials.push(reactionTime);
+            document.getElementById('reactionText').textContent = reactionTime + ' ms';
+            setTimeout(nextTrial, 1000);
+        }
+        
+        function showResults() {
+            document.getElementById('reaction-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            const validTrials = trials.filter(function(t) { return t !== null; });
+            if (validTrials.length === 0) { window.location.reload(); return; }
+            
+            const sum = validTrials.reduce(function(a, b) { return a + b; }, 0);
+            finalAverage = Math.round(sum / validTrials.length);
+            const best = Math.min.apply(null, validTrials);
+            
+            document.getElementById('avgResult').textContent = finalAverage + ' ms';
+            document.getElementById('bestResult').textContent = best + ' ms';
+            
+            saveResult(finalAverage);
+        }
+        
+        function saveResult(valor) {
+            document.getElementById('status-msg').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+            const formData = new FormData();
+            formData.append('assignment_id', assignmentId);
+            formData.append('valor', valor);
+            
+            fetch('save_test_result.php', { method: 'POST', body: formData })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    document.getElementById('status-msg').innerHTML = '<i class="fas fa-check"></i> Guardado. Redirigiendo...';                    setTimeout(function() { window.location.href = '../../jugador/evaluaciones.php'; }, 2000);
+                } else {
+                    document.getElementById('status-msg').textContent = 'Error: ' + data.error;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

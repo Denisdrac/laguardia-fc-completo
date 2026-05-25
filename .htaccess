@@ -1,0 +1,22 @@
+# ==========================================
+# CONFIGURACIÓN DE UTF-8 (ENCODING)
+# ==========================================
+AddDefaultCharset UTF-8
+php_value default_charset "UTF-8"
+
+<IfModule mod_php7.c>
+    php_value mbstring.internal_encoding UTF-8
+    php_value mbstring.http_output UTF-8
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set Content-Type "text/html; charset=UTF-8"
+</IfModule>
+
+# ==========================================
+# SEGURIDAD BÁSICA
+# ==========================================
+Options -Indexes
+<FilesMatch "\.(php|css|js|html)$">
+    Header set X-Content-Type-Options "nosniff"
+</FilesMatch>
